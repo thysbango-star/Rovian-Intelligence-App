@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "generated": "2026-12-12T01:48:28+00:00",
+  "apps": [
+    {
+      "id": "forma",
+      "name": "Forma",
+      "required": true,
+      "packages": {
+        "windows": {
+          "version": "latest",
+          "published": "2026-12-05T02:57:25Z",
+          "file": "Rovian-Forma-Setup.exe",
+          "url": "https://github.com/thysbango-star/FORMA/releases/download/latest/Rovian-Forma-Setup.exe",
+          "size": 96063488,
+          "sha256": "f6551fbcbbe98d2bc677659c5ead227c501d436e074ea8357a59945526bf5055"
+        },
+        "android": {
+          "version": "latest",
+          "published": "2026-12-05T02:57:25Z",
+          "file": "Rovian-Forma.apk",
+          "url": "https://github.com/thysbango-star/FORMA/releases/download/latest/Rovian-Forma.apk",
+          "size": 45213727,
+          "sha256": "8ee645ea3d7e2560b31dc18a5dc6b47f48efb9cd3eb9f409b2b895f333c203a3"
+        }
+      }
+    },
+    {
+      "id": "nude",
+      "name": "Nude Browser",
+      "required": false,
+      "packages": {
+        "windows": {
+          "version": "v0.1.0",
+          "published": "2026-11-03T04:18:54Z",
+          "file": "Nude-Setup-0.1.0-x64.exe",
+          "url": "https://github.com/thysbango-star/Nude/releases/download/v0.1.0/Nude-Setup-0.1.0-x64.exe",
+          "size": 108344699,
+          "sha256": "0bea53ba53f65977a76fdb1f1ece13eaac01705366ce261a00e6516577ebea2c"
+        },
+        "android": {
+          "version": "v0.1.0",
+          "published": "2026-11-03T04:18:54Z",
+          "file": "Nude-Android.apk",
+          "url": "https://github.com/thysbango-star/Nude/releases/download/v0.1.0/Nude-Android.apk",
+          "size": 2636680,
+          "sha256": "a65106e4d9f9eaa22c2992e39f3ffeacd679926524007a9abc71594cc8fc293c"
+        }
+      }
+    },
+    {
+      "id": "passgate",
+      "name": "PassGate",
+      "required": false,
+      "packages": {
+        "android": {
+          "version": "v0.1.0",
+          "published": "2026-11-03T04:18:54Z",
+          "file": "PassGate.apk",
+          "url": "https://github.com/thysbango-star/Nude/releases/download/v0.1.0/PassGate.apk",
+          "size": 3551230,
+          "sha256": "1abc865e5528cf26d3076a278a91ed4055ca0523707125d4512ca820232b12b3"
+        }
+      }
+    },
+    {
+      "id": "defender",
+      "name": "Rovian Defender",
+      "required": false,
+      "packages": {
+        "android": {
+          "version": "v0.1.0",
+          "published": "2026-11-03T04:18:54Z",
+          "file": "RovianDefender.apk",
+          "url": "https://github.com/thysbango-star/Nude/releases/download/v0.1.0/RovianDefender.apk",
+          "size": 2916007,
+          "sha256": "1eddeb92222190ebd7eeb440aa57325966b3bd133393005f39954179af331ded"
+        }
+      }
+    },
+    {
+      "id": "nebula",
+      "name": "Nebula",
+      "required": false,
+      "packages": {
+        "android": {
+          "version": "v2.0.91",
+          "published": "2026-12-07T03:01:16Z",
+          "file": "Nebula.apk",
+          "url": "https://github.com/thysbango-star/Nebula/releases/download/v2.0.91/Nebula.apk",
+          "size": 75905184,
+          "sha256": "7c02393c6d9c8a2e80b8c4cb08a75d4b57ea25873b947126c17db975d0a7d328"
+        }
+      }
+    },
+    {
+      "id": "wave",
+      "name": "Wave",
+      "required": false,
+      "packages": {
+        "android": {
+          "version": "v1.0.5",
+          "published": "2026-11-23T04:43:16Z",
+          "file": "Wave.apk",
+          "url": "https://github.com/thysbango-star/Wave/releases/download/v1.0.5/Wave.apk",
+          "size": 2925171,
+          "sha256": "6e27c551f8c115d639b9ad2c21ca4fc6d51d94d042f9146931de968ee40c4758"
+        }
+      }
+    },
+    {
+      "id": "r3cket",
+      "name": "R3cket",
+      "required": false,
+      "status": {
+        "windows": "coming_soon"
+      }
+    },
+    {
+      "id": "capture",
+      "name": "Capture",
+      "required": false,
+      "status": {
+        "android": "coming_soon"
+      }
+    },
+    {
+      "id": "rovianapp",
+      "name": "Rovian App",
+      "required": false,
+      "status": {
+        "android": "coming_soon"
+      }
+    },
+    {
+      "id": "mood",
+      "name": "Mood",
+      "required": false,
+      "status": {
+        "all": "coming_soon"
+      }
+    },
+    {
+      "id": "portal",
+      "name": "Rovian Portal",
+      "required": false,
+      "status": {
+        "all": "web"
+      }
+    }
+  ]
+}
