@@ -178,9 +178,10 @@ private fun AppCard(app: RovianApp, state: State, pinned: Boolean, progress: Flo
                     }
                     BlackPill(label, onClick = onAction)
                     Grow()
-                    Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Text(app.android?.let { mb(it.size).substringBefore(" ") } ?: if (state == State.PC_ONLY) "PC" else "—",
-                            style = Rovian.label.copy(color = Rovian.Ink, fontSize = 13.sp))
+                    Column(Modifier.size(54.dp).clip(CircleShape).background(Color.White), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        val size = app.android?.let { mb(it.size) }
+                        Text(size?.substringBefore(" ") ?: if (state == State.PC_ONLY) "PC" else "—", style = Rovian.label.copy(color = Rovian.Ink, fontSize = 13.sp, lineHeight = 14.sp))
+                        if (size != null) Text(size.substringAfter(" "), style = Rovian.tiny.copy(color = Rovian.Muted, fontSize = 9.sp, lineHeight = 10.sp))
                     }
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.size(54.dp).press(onPin).clip(CircleShape).background(Rovian.Ink), contentAlignment = Alignment.Center) {
