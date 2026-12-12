@@ -93,13 +93,33 @@ fun stateOf(app: RovianApp, installed: String?): State = when {
 
 fun mb(bytes: Long) = if (bytes >= 1_000_000) "%.1f MB".format(bytes / 1_000_000f) else "${bytes / 1000} KB"
 
-/** The app's own artwork: its colours, and its mark (Capture's aperture; a monogram for the others until their logos arrive). */
+/** How an app's logo sits on its artwork: the logo, the ground it sits on, and how much of the width it takes. */
+private data class Brand(val logo: Int?, val ground: Brush, val scale: Float, val fill: Boolean = false)
+
+private fun brandOf(id: String, from: Color, to: Color): Brand = when (id) {
+    "nebula" -> Brand(R.drawable.logo_nebula, Brush.linearGradient(listOf(Color(0xFF6200FE), Color(0xFF6200FE))), 1f, fill = true)
+    "rovianapp" -> Brand(R.drawable.logo_rovian, Brush.verticalGradient(listOf(Color(0xFFFFFCFA), Color(0xFFF0DCCF))), 0.58f)
+    "defender" -> Brand(R.drawable.logo_defender, Brush.verticalGradient(listOf(Color(0xFF0E2340), Color(0xFF0B3A57))), 0.5f)
+    "mood" -> Brand(R.drawable.logo_mood, Brush.verticalGradient(listOf(Color(0xFFEEEDE9), Color(0xFFE4E1DA))), 0.72f)
+    "wave" -> Brand(R.drawable.logo_wave, Brush.verticalGradient(listOf(Color.White, Color(0xFFEDEDED))), 0.62f)
+    "nude" -> Brand(R.drawable.logo_nude, Brush.verticalGradient(listOf(Color(0xFFF6F4F1), Color(0xFFEDE7DF))), 0.36f)
+    "capture" -> Brand(R.drawable.capture_wordmark, Brush.verticalGradient(listOf(Color(0xFFFFFCFA), Color(0xFFF3C9B1))), 0.7f)
+    // PassGate is being reworked (no logo yet); Forma, R3cket and the portal have none yet: their colours and initial.
+    else -> Brand(null, Brush.linearGradient(listOf(from, to)), 1f)
+}
+
+/** The app's own artwork: its logo on its own colours (or its initial, for the apps whose logos haven't arrived). */
 @Composable
 fun Artwork(app: RovianApp, modifier: Modifier, big: Boolean = false) {
     val i = app.info
-    Box(modifier.background(Brush.linearGradient(listOf(i.from, i.to))), contentAlignment = Alignment.Center) {
-        if (app.id == "capture") Image(painterResource(R.drawable.ic_capture_aperture), null, modifier = Modifier.fillMaxSize(if (big) 0.7f else 1.1f))
-        else Text(app.name.take(1), style = Rovian.hero.copy(color = Color.White.copy(alpha = 0.92f), fontSize = if (big) 120.sp else 40.sp, lineHeight = if (big) 120.sp else 40.sp, fontWeight = FontWeight.Light))
+    val b = brandOf(app.id, i.from, i.to)
+    Box(modifier.background(b.ground), contentAlignment = if (big && !b.fill) Alignment.TopCenter else Alignment.Center) {
+        when {
+            b.logo != null && b.fill -> Image(painterResource(b.logo), app.name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            b.logo != null -> Image(painterResource(b.logo), app.name, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(if (big) b.scale * 0.85f else b.scale).then(if (big) Modifier.padding(top = 90.dp) else Modifier))
+            else -> Text(app.name.take(1), style = Rovian.hero.copy(color = Color.White.copy(alpha = 0.92f), fontSize = if (big) 120.sp else 40.sp, lineHeight = if (big) 120.sp else 40.sp, fontWeight = FontWeight.Light))
+        }
     }
 }
 
