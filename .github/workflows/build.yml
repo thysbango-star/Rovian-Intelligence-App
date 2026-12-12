@@ -50,10 +50,17 @@ jobs:
           name: Rovian.apk
           path: Rovian.apk
       - name: Release
-        if: steps.sign.outputs.signed == 'true' && github.ref == 'refs/heads/main'
+        # Every push to main publishes a release, so the app can be downloaded and the Rovian installer can offer it.
+        # Without a signing key it's signed with the build's debug key, as Forma's APK is: it installs directly, but a
+        # newer build won't install over an older one until a fixed key is set (signing/*.jks + the password secret).
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v0.1.${GITHUB_RUN_NUMBER}" Rovian.apk --title "Rovian 0.1.${GITHUB_RUN_NUMBER}" --notes "Built from ${GITHUB_SHA}."
+          SIGNED: ${{ steps.sign.outputs.signed }}
+        run: |
+          if [ "$SIGNED" = "true" ]; then note="Signed with the Rovian release key."; else note="Signed with a build key for now: if an older Rovian won't update, uninstall it first."; fi
+          gh release create "v0.1.${GITHUB_RUN_NUMBER}" Rovian.apk --title "Rovian 0.1.${GITHUB_RUN_NUMBER}" --latest \
+            --notes "Download **Rovian.apk** on your Android phone (Android 10+), open it, and allow installs from your browser if asked. ${note} Built from ${GITHUB_SHA}."
 
   film:
     # After the APK job, so the two don't hit Maven Central at once (it rate-limits) and the Gradle cache is warm.
