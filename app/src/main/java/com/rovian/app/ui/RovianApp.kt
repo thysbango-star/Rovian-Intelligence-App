@@ -42,6 +42,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import com.rovian.app.account.Account
+import com.rovian.app.account.ValeError
+import com.rovian.app.account.ValeMe
 import com.rovian.app.data.Catalog
 import com.rovian.app.data.Release
 import com.rovian.app.data.RovianApp
@@ -55,10 +59,21 @@ import kotlinx.coroutines.launch
 
 /** Everything the Rovian app shows. [apps] null = still loading; [error] = the catalogue couldn't be read. */
 @Composable
-fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<String, String?>, error: String?, onRetry: () -> Unit, onChanged: () -> Unit) {
+fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<String, String?>, error: String?, onRetry: () -> Unit, onChanged: () -> Unit,
+              authMessage: String? = null, openYou: Int = 0) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("rovian", Context.MODE_PRIVATE) }
-    var name by remember { mutableStateOf(prefs.getString("name", null)) }
+    var localName by remember { mutableStateOf(prefs.getString("name", null)) }
+    val id = remember { Account.id(ctx) }
+    val user by id.user.collectAsState()
+    var me by remember { mutableStateOf<ValeMe?>(null) }
+    var accountMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(user?.sub) {
+        me = null
+        if (user != null) me = try { Account.vale(ctx).me() } catch (e: ValeError) { accountMessage = e.userMessage; null }
+    }
+    // Signed in, Rovian calls you by your Rovian ID's first name; otherwise by the name you gave it on this phone.
+    val name = user?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: localName
     var tab by remember { mutableStateOf(0) }
     var shelf by remember { mutableStateOf(Shelf.ALL) }
     var pinned by remember { mutableStateOf(prefs.getStringSet("pinned", emptySet())!!.toSet()) }
@@ -68,9 +83,13 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
     var askName by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(toast) { if (toast != null) { delay(3200); toast = null } }
+    LaunchedEffect(openYou) { if (openYou > 0) { tab = 4; askName = false } }
+    val signIn: () -> Unit = { scope.launch { accountMessage = Account.signIn(ctx) } }
 
-    if (name == null || askName) {
-        NamePrompt(name.orEmpty()) { n -> prefs.edit().putString("name", n.trim()).apply(); name = n.trim(); askName = false }
+    if ((name == null && openYou == 0) || askName) {
+        NamePrompt(localName.orEmpty(), onSignIn = signIn, message = authMessage ?: accountMessage) { n ->
+            prefs.edit().putString("name", n.trim()).apply(); localName = n.trim(); askName = false
+        }
         return
     }
     if (apps == null) {
@@ -115,7 +134,9 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
                         onBack = { tab = 0 })
                     3 -> HomeScreen(name.orEmpty(), apps.filter { it.id in pinned }, states, pinned, Shelf.ALL, onShelf = {}, onPin = { a -> pinned = pinned - a.id; prefs.edit().putStringSet("pinned", pinned).apply() },
                         onAction = { act(it) }, onSearch = { tab = 2 }, onUpdates = { tab = 0; shelf = Shelf.UPDATES }, progress = progress)
-                    else -> YouScreen(name.orEmpty(), onName = { askName = true }, apps = apps.size, checkedAt = null)
+                    else -> YouScreen(localName.orEmpty(), onName = { askName = true }, apps = apps.size, checkedAt = null,
+                        user = user, me = me, message = authMessage ?: accountMessage, onSignIn = signIn,
+                        onSignOut = { id.signOut(); me = null; accountMessage = null })
                 }
             }
         }
@@ -129,9 +150,9 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
     androidx.activity.compose.BackHandler(tab != 0) { tab = 0 }
 }
 
-/** First run: what should Rovian call you? (Stays on this phone until Rovian ID sign-in exists.) */
+/** First run: sign in with your Rovian ID, or just tell Rovian what to call you (that stays on this phone). */
 @Composable
-fun NamePrompt(start: String, onDone: (String) -> Unit) {
+fun NamePrompt(start: String, onSignIn: () -> Unit = {}, message: String? = null, onDone: (String) -> Unit) {
     var n by remember { mutableStateOf(start) }
     Column(Modifier.fillMaxSize().background(Rovian.warmBrush).padding(horizontal = 24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
         TwoTone("Hey,", "who's this?", mutedColor = Color.White.copy(alpha = 0.6f), strongColor = Color.White)
@@ -144,5 +165,8 @@ fun NamePrompt(start: String, onDone: (String) -> Unit) {
         }
         Spacer(Modifier.height(14.dp))
         BlackPill(if (n.isBlank()) "Skip" else "Continue", Modifier.fillMaxWidth()) { onDone(n) }
+        Spacer(Modifier.height(10.dp))
+        BlackPill("Sign in with Rovian ID", Modifier.fillMaxWidth(), white = true, onClick = onSignIn)
+        message?.let { Text(it, style = Rovian.small.copy(color = Color.White), modifier = Modifier.padding(top = 12.dp)) }
     }
 }

@@ -13,6 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import com.rovian.app.account.Account
+import com.rovian.app.account.RovianIdError
 import com.rovian.app.data.Catalog
 import com.rovian.app.data.Release
 import com.rovian.app.data.RovianApp
@@ -24,12 +26,27 @@ class MainActivity : ComponentActivity() {
     private var releases by mutableStateOf<List<Release>>(emptyList())
     private var installed by mutableStateOf<Map<String, String?>>(emptyMap())
     private var error by mutableStateOf<String?>(null)
+    private var authMessage by mutableStateOf<String?>(null)
+    private var openYou by mutableStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { RovianApp(apps, releases, installed, error, onRetry = { load() }, onChanged = { scan() }) }
+        setContent { RovianApp(apps, releases, installed, error, onRetry = { load() }, onChanged = { scan() }, authMessage = authMessage, openYou = openYou) }
         load()
+        handle(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
+
+    /** Rovian ID sends you back to rovian://auth/callback after you sign in. */
+    private fun handle(intent: Intent?) {
+        val data = intent?.data ?: return
+        val id = Account.id(this)
+        if (!id.isCallback(data)) return
+        setIntent(Intent(intent).setData(null))
+        openYou++
+        lifecycleScope.launch { authMessage = try { id.complete(data); null } catch (e: RovianIdError) { e.userMessage } }
     }
 
     override fun onResume() { super.onResume(); scan() }

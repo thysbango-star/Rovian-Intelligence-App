@@ -373,33 +373,3 @@ fun ReleasesScreen(apps: List<RovianApp>, releases: List<Release>, name: String,
         }
     }
 }
-
-// ------------------------------------------------------------------------------------------------ You
-
-@Composable
-fun YouScreen(name: String, onName: () -> Unit, apps: Int, checkedAt: String?) {
-    Column(Modifier.fillMaxSize().background(Rovian.canvasBrush).statusBarsPadding().padding(horizontal = 22.dp)) {
-        Spacer(Modifier.height(24.dp))
-        TwoTone("You,", name.ifBlank { "there" }, style = Rovian.title)
-        Spacer(Modifier.height(24.dp))
-        Row(Modifier.fillMaxWidth().clip(Rovian.TileShape).background(Color.White).press(onName).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("What Rovian calls you", style = Rovian.small.copy(color = Rovian.Muted))
-                Text(name.ifBlank { "Not set" }, style = Rovian.label.copy(color = Rovian.Ink))
-            }
-            Text("Change", style = Rovian.label.copy(color = Rovian.OrangeDeep))
-        }
-        Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth().clip(Rovian.TileShape).background(Color.White).padding(18.dp)) {
-            Text("Rovian ID", style = Rovian.small.copy(color = Rovian.Muted))
-            Text("Signing in with your Rovian ID arrives once Rovian ID is ready. Until then your name stays on this phone.", style = Rovian.body.copy(color = Rovian.Ink))
-        }
-        Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth().clip(Rovian.TileShape).background(Color.White).padding(18.dp)) {
-            Text("Catalogue", style = Rovian.small.copy(color = Rovian.Muted))
-            Text("$apps apps, from each app's own GitHub release. Every download is checked against its SHA-256 before Android installs it.", style = Rovian.body.copy(color = Rovian.Ink))
-            checkedAt?.let { Text("Checked $it", style = Rovian.small.copy(color = Rovian.Muted), modifier = Modifier.padding(top = 6.dp)) }
-        }
-    }
-}
-

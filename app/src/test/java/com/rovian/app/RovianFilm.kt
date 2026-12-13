@@ -62,6 +62,8 @@ class RovianFilm {
     private var selected by mutableStateOf(emptySet<String>())
     private var pager: PagerState? = null
     private var scope: CoroutineScope? = null
+    private var you by mutableStateOf<com.rovian.app.account.RovianUser?>(null)
+    private var storage by mutableStateOf<com.rovian.app.account.ValeMe?>(null)
 
     @Test
     fun film() {
@@ -81,7 +83,7 @@ class RovianFilm {
                         HomeScreen("Thys", apps, states, setOf("nebula"), shelf, {}, {}, {}, {}, {}, emptyMap(), pager = p) }
                     1 -> AppsScreen(apps, states, selected, {}, {}, {}, {}, {})
                     2 -> ReleasesScreen(apps, releases, "Thys") {}
-                    3 -> YouScreen("Thys", {}, apps.size, null)
+                    3 -> YouScreen("Thys", {}, apps.size, null, user = you, me = storage)
                 }
                 if (caption.isNotEmpty()) Text(caption, color = Color.White, style = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).background(Color(0xB3111111), CircleShape).padding(horizontal = 14.dp, vertical = 7.dp))
@@ -95,7 +97,10 @@ class RovianFilm {
             for (id in listOf("nude", "wave", "passgate")) { selected = selected + id; hold(0.9) }
             hold(1.4)
             scene = 2; caption = "Release calendar, from each app's real releases"; hold(3.5)
-            scene = 3; caption = "You"; hold(2.5)
+            scene = 3; caption = "You: sign in with your Rovian ID"; hold(2.8)
+            // The account and storage below are invented for the film.
+            you = com.rovian.app.account.RovianUser("film", "Catherine", "", null); caption = "Signed in: one account for every Rovian app"; hold(1.6)
+            storage = com.rovian.app.account.ValeMe("film", "", "Catherine", 18_400_000_000L, 1L shl 40); caption = "Your Vale storage, the same on every device"; hold(3.2)
         } finally { finish() }
     }
 
