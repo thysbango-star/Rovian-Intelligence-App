@@ -44,6 +44,8 @@ import com.rovian.app.design.BlackPill
 import com.rovian.app.design.Rovian
 import com.rovian.app.design.TwoTone
 import com.rovian.app.design.press
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
 
 /**
  * You: your Rovian ID (Meditate) and your Vale storage. Signed in, the same account and the same files follow you to
@@ -100,7 +102,7 @@ fun YouScreen(
                             UsageBar(if (me.quotaBytes > 0) me.usedBytes.toFloat() / me.quotaBytes else 0f)
                         }
                         Spacer(Modifier.height(14.dp))
-                        BlackPill("Open Vale", Modifier.fillMaxWidth(), white = true, icon = Icons.Rounded.OpenInNew) {
+                        SoftPill("Open Vale", Icons.Rounded.OpenInNew) {
                             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Vale.WEB)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }
                     }
@@ -125,5 +127,17 @@ fun UsageBar(k: Float) {
     Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(Rovian.Blush)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(shown.coerceAtLeast(0.02f)).clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(Color(0xFFEFA25F), Rovian.Orange))))
+    }
+}
+
+/** A quiet pill for a second action inside a white tile: the canvas colour, so it still reads as a button. */
+@Composable
+private fun SoftPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().height(54.dp).press(onClick).clip(CircleShape).background(Rovian.Canvas).padding(horizontal = 26.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(text, style = Rovian.label.copy(color = Rovian.Ink, fontSize = 16.sp))
+        if (icon != null) { Spacer(Modifier.width(10.dp)); androidx.compose.material3.Icon(icon, null, tint = Rovian.Ink, modifier = Modifier.size(18.dp)) }
     }
 }
