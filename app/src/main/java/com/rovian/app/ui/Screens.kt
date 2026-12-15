@@ -106,7 +106,8 @@ internal fun brandOf(id: String, from: Color, to: Color): Brand = when (id) {
     "wave" -> Brand(R.drawable.logo_wave, Brush.verticalGradient(listOf(Color.White, Color(0xFFEDEDED))), 0.62f)
     "nude" -> Brand(R.drawable.logo_nude, Brush.verticalGradient(listOf(Color(0xFFF6F4F1), Color(0xFFEDE7DF))), 0.36f)
     "capture" -> Brand(R.drawable.capture_wordmark, Brush.verticalGradient(listOf(Color(0xFFFFFCFA), Color(0xFFF3C9B1))), 0.7f)
-    // PassGate is being reworked (no logo yet); Forma, R3cket and the portal have none yet: their colours and initial.
+    "r3cket" -> Brand(R.drawable.logo_r3cket, Brush.verticalGradient(listOf(Color.White, Color(0xFFF4ECEA))), 0.6f)
+    // PassGate is being reworked (no logo yet); Forma and the portal have none yet: their colours and initial.
     else -> Brand(null, Brush.linearGradient(listOf(from, to)), 1f)
 }
 
