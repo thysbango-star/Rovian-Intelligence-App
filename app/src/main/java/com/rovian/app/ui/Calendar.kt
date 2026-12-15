@@ -195,7 +195,7 @@ fun ReleasesScreen(
                 Spacer(Modifier.height(16.dp))
                 val dayReleases = releasesByDay[day].orEmpty()
                 val dayEvents = eventsByDay[day].orEmpty()
-                Text("${day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}, ${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.LONG, Locale.getDefault())}",
+                Text("${day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}, ${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}",
                     style = Rovian.label.copy(color = Rovian.Ink, fontSize = 18.sp))
                 Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (dayReleases.isEmpty() && dayEvents.isEmpty()) Text(if (admin) "Nothing on this day. Tap + to add something." else "Nothing on this day.",
