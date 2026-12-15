@@ -17,8 +17,25 @@ import java.net.URL
 import java.security.MessageDigest
 import java.time.Instant
 
-/** One downloadable build of an app, as the Rovian catalogue lists it (from the app's real GitHub release). */
-data class Package(val version: String, val published: Instant?, val file: String, val url: String, val size: Long, val sha256: String)
+/**
+ * One downloadable build of an app, as the Rovian catalogue lists it (from the app's real GitHub release).
+ * Android builds also carry the APK's own package name and version number, read from the APK by the catalogue.
+ */
+data class Package(
+    val version: String, val published: Instant?, val file: String, val url: String, val size: Long, val sha256: String,
+    val versionCode: Long? = null, val versionName: String? = null, val packageName: String? = null,
+) {
+    /** What to call this version: the APK's own name ("3.6.0"), else the release tag without its "v". */
+    val label: String get() = (versionName?.takeIf { it.isNotBlank() } ?: version).removePrefix("v").removePrefix("V")
+}
+
+/** A build running on the app's main branch right now: its next version is on its way. */
+data class Building(val since: Instant?, val title: String)
+
+/** What's on this phone: the installed app's version name and number. */
+data class Installed(val versionName: String?, val versionCode: Long) {
+    val label: String get() = versionName?.removePrefix("v")?.takeIf { it.isNotBlank() } ?: "build $versionCode"
+}
 
 /** An app in the Rovian family. */
 data class RovianApp(
@@ -29,6 +46,9 @@ data class RovianApp(
     val windows: Package?,
     /** "coming_soon", "web" or null, per platform. */
     val status: Map<String, String>,
+    /** The latest release's notes, as written on GitHub. */
+    val notes: String? = null,
+    val building: Building? = null,
 ) {
     val info get() = AppInfo.of(id)
     val comingSoon get() = android == null && windows == null && status.values.any { it == "coming_soon" }
@@ -67,11 +87,16 @@ object Catalog {
             val pk = a.optJSONObject("packages")
             fun pkg(k: String) = pk?.optJSONObject(k)?.let {
                 Package(it.optString("version"), it.optString("published").takeIf { s -> s.isNotBlank() && s != "null" }?.let { s -> runCatching { Instant.parse(s) }.getOrNull() },
-                    it.optString("file"), it.optString("url"), it.optLong("size"), it.optString("sha256"))
+                    it.optString("file"), it.optString("url"), it.optLong("size"), it.optString("sha256"),
+                    versionCode = if (it.has("versionCode")) it.optLong("versionCode") else null,
+                    versionName = it.optString("versionName").takeIf { v -> v.isNotBlank() && v != "null" },
+                    packageName = it.optString("package").takeIf { v -> v.isNotBlank() && v != "null" })
             }
             val st = a.optJSONObject("status")
+            val b = a.optJSONObject("building")?.let { Building(runCatching { Instant.parse(it.optString("since")) }.getOrNull(), it.optString("title")) }
             RovianApp(a.getString("id"), a.getString("name"), a.optBoolean("required"), pkg("android"), pkg("windows"),
-                st?.keys()?.asSequence()?.associateWith { st.getString(it) } ?: emptyMap())
+                st?.keys()?.asSequence()?.associateWith { st.getString(it) } ?: emptyMap(),
+                notes = a.optString("notes").takeIf { it.isNotBlank() && it != "null" }, building = b)
         }
     }
 
@@ -101,17 +126,34 @@ object Catalog {
     // ------------------------------------------------------------------ on this phone
 
     /** The installed version of an app, or null if it isn't on this phone. */
-    fun installed(context: Context, app: RovianApp): String? {
-        val pkg = app.info.pkg ?: return null
+    fun installed(context: Context, app: RovianApp): Installed? {
+        val pkg = app.android?.packageName ?: app.info.pkg ?: return null
         return runCatching {
             val pi = if (Build.VERSION.SDK_INT >= 33) context.packageManager.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
             else @Suppress("DEPRECATION") context.packageManager.getPackageInfo(pkg, 0)
-            pi.versionName ?: "installed"
+            Installed(pi.versionName, pi.longVersionCode)
         }.getOrNull()
     }
 
+    /**
+     * Whether the catalogue's build is newer than the one installed. By version number when the catalogue has one
+     * (always, for Android builds it has read); otherwise by comparing the version names part by part ("2.0.96" < "3.6").
+     */
+    fun newer(p: Package, have: Installed): Boolean {
+        p.versionCode?.let { return it > have.versionCode }
+        fun parts(s: String?) = s?.removePrefix("v")?.split(Regex("[^0-9]+"))?.filter { it.isNotEmpty() }?.map { it.toLongOrNull() ?: 0L }
+        val a = parts(p.versionName ?: p.version) ?: return false
+        val b = parts(have.versionName) ?: return false
+        if (a.isEmpty() || b.isEmpty()) return false
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
     fun open(context: Context, app: RovianApp): Boolean {
-        val i = app.info.pkg?.let { context.packageManager.getLaunchIntentForPackage(it) } ?: return false
+        val i = (app.android?.packageName ?: app.info.pkg)?.let { context.packageManager.getLaunchIntentForPackage(it) } ?: return false
         context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true
     }
 

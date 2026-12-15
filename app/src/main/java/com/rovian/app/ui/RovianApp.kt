@@ -1,5 +1,15 @@
 package com.rovian.app.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.rovian.app.data.CalendarError
+import com.rovian.app.data.CalendarEvent
+import com.rovian.app.data.Installed
+import com.rovian.app.data.ReleaseCalendar
+import com.rovian.app.data.Updated
+import com.rovian.app.data.Updates
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -59,8 +69,9 @@ import kotlinx.coroutines.launch
 
 /** Everything the Rovian app shows. [apps] null = still loading; [error] = the catalogue couldn't be read. */
 @Composable
-fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<String, String?>, error: String?, onRetry: () -> Unit, onChanged: () -> Unit,
-              authMessage: String? = null, openYou: Int = 0) {
+fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<String, Installed?>, error: String?, onRetry: () -> Unit, onChanged: () -> Unit,
+              authMessage: String? = null, openYou: Int = 0,
+              landed: List<Updated> = emptyList(), onLandedShown: () -> Unit = {}, openUpdates: Int = 0) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("rovian", Context.MODE_PRIVATE) }
     var localName by remember { mutableStateOf(prefs.getString("name", null)) }
@@ -84,6 +95,26 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
     val scope = rememberCoroutineScope()
     LaunchedEffect(toast) { if (toast != null) { delay(3200); toast = null } }
     LaunchedEffect(openYou) { if (openYou > 0) { tab = 4; askName = false } }
+    // From an "update ready" notification: straight to the Updates shelf.
+    LaunchedEffect(openUpdates) { if (openUpdates > 0) { tab = 0; shelf = Shelf.UPDATES } }
+    // "Nebula is now 3.6": said once, when Android has finished an update Rovian started.
+    LaunchedEffect(landed) { if (landed.isNotEmpty()) { toast = landed.joinToString(" · ") { "${it.name} is now ${it.to}" }; onLandedShown() } }
+    var notesFor by remember { mutableStateOf<RovianApp?>(null) }
+    var events by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
+    var admin by remember { mutableStateOf(false) }
+    LaunchedEffect(tab, user?.sub) {
+        if (tab == 1) {
+            events = runCatching { ReleaseCalendar.events() }.getOrDefault(events)
+            admin = ReleaseCalendar.isAdmin(if (user != null) id.token() else null)
+        }
+    }
+    var alertsDismissed by remember { mutableStateOf(prefs.getBoolean("alertsDismissed", false)) }
+    var canNotify by remember { mutableStateOf(Updates.canNotify(ctx)) }
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        canNotify = granted
+        if (!granted) { alertsDismissed = true; prefs.edit().putBoolean("alertsDismissed", true).apply() }
+        toast = if (granted) "Rovian will tell you when an update is ready" else "Update alerts are off. You can turn them on in Android's settings."
+    }
     val signIn: () -> Unit = { scope.launch { accountMessage = Account.signIn(ctx) } }
 
     if ((name == null && openYou == 0) || askName) {
@@ -102,13 +133,27 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
         return
     }
     val states = apps.associate { it.id to stateOf(it, installed[it.id]) }
+    val installing = remember(installed, progress.size) { apps.filter { Updates.pending(ctx, it.id) && it.id !in progress }.map { it.id }.toSet() }
+    val history = remember(installed, landed) { Updates.history(ctx) }
+    val extras = HomeExtras(installed, installing, history, askAlerts = !canNotify && !alertsDismissed && Build.VERSION.SDK_INT >= 33)
+    val onAlerts: (Boolean) -> Unit = { yes ->
+        if (yes && Build.VERSION.SDK_INT >= 33) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else { alertsDismissed = true; prefs.edit().putBoolean("alertsDismissed", true).apply() }
+    }
 
     fun act(a: RovianApp) {
         when (states[a.id]) {
-            State.INSTALLED -> if (!Catalog.open(ctx, a)) toast = "Couldn't open ${a.name}"
-            State.UPDATE, State.AVAILABLE -> if (a.id !in progress) scope.launch {
+            State.INSTALLED -> when {
+                a.building != null && a.id !in installing -> toast = "${a.name}'s next version is being built. Rovian will tell you when it's ready."
+                !Catalog.open(ctx, a) -> toast = "Couldn't open ${a.name}"
+            }
+            State.UPDATE, State.AVAILABLE -> if (a.id !in progress && a.id !in installing) scope.launch {
                 progress[a.id] = 0f
-                try { Catalog.install(ctx, a) { p -> progress[a.id] = p }; toast = "Android will ask you to confirm installing ${a.name}" }
+                try {
+                    if (states[a.id] == State.UPDATE) Updates.started(ctx, a, installed[a.id])
+                    Catalog.install(ctx, a) { p -> progress[a.id] = p }
+                    toast = "Android will ask you to confirm ${if (states[a.id] == State.UPDATE) "the update to" else "installing"} ${a.name}"
+                }
                 catch (e: Exception) { toast = e.message ?: "Couldn't install ${a.name}" }
                 progress.remove(a.id); onChanged()
             }
@@ -124,8 +169,21 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
                 when (t) {
                     0 -> HomeScreen(name.orEmpty(), apps, states, pinned, shelf, onShelf = { shelf = it },
                         onPin = { a -> pinned = if (a.id in pinned) pinned - a.id else pinned + a.id; prefs.edit().putStringSet("pinned", pinned).apply() },
-                        onAction = { act(it) }, onSearch = { tab = 2 }, onUpdates = { shelf = Shelf.UPDATES }, progress = progress)
-                    1 -> ReleasesScreen(apps, releases, name.orEmpty()) { act(it) }
+                        onAction = { act(it) }, onSearch = { tab = 2 }, onUpdates = { shelf = Shelf.UPDATES }, progress = progress,
+                        extras = extras, onNotes = { notesFor = it }, onAlerts = onAlerts)
+                    1 -> ReleasesScreen(apps, releases, name.orEmpty(), onOpen = { act(it) }, events = events, admin = admin,
+                        onSave = { e ->
+                            val t = id.token()
+                            if (t == null) "Sign in with your Rovian ID first."
+                            else try { val saved = ReleaseCalendar.save(e, t); events = events.filter { it.id != saved.id } + saved; null }
+                            catch (x: CalendarError) { x.userMessage }
+                        },
+                        onDelete = { e ->
+                            val t = id.token()
+                            if (t == null || e.id == null) "Sign in with your Rovian ID first."
+                            else try { ReleaseCalendar.delete(e.id, t); events = events.filter { it.id != e.id }; null }
+                            catch (x: CalendarError) { x.userMessage }
+                        })
                     2 -> AppsScreen(apps, states, selected,
                         onToggle = { a -> if (states[a.id] == State.AVAILABLE || states[a.id] == State.UPDATE) selected = if (a.id in selected) selected - a.id else selected + a.id else act(a) },
                         onSelectAll = { selected = apps.filter { states[it.id] == State.AVAILABLE || states[it.id] == State.UPDATE }.map { it.id }.toSet() },
@@ -133,7 +191,8 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
                         onInstall = { val go = apps.filter { it.id in selected }; selected = emptySet(); go.forEach { act(it) } },
                         onBack = { tab = 0 })
                     3 -> HomeScreen(name.orEmpty(), apps.filter { it.id in pinned }, states, pinned, Shelf.ALL, onShelf = {}, onPin = { a -> pinned = pinned - a.id; prefs.edit().putStringSet("pinned", pinned).apply() },
-                        onAction = { act(it) }, onSearch = { tab = 2 }, onUpdates = { tab = 0; shelf = Shelf.UPDATES }, progress = progress)
+                        onAction = { act(it) }, onSearch = { tab = 2 }, onUpdates = { tab = 0; shelf = Shelf.UPDATES }, progress = progress,
+                        extras = extras, onNotes = { notesFor = it })
                     else -> YouScreen(localName.orEmpty(), onName = { askName = true }, apps = apps.size, checkedAt = null,
                         user = user, me = me, message = authMessage ?: accountMessage, onSignIn = signIn,
                         onSignOut = { id.signOut(); me = null; accountMessage = null })
@@ -144,10 +203,14 @@ fun RovianApp(apps: List<RovianApp>?, releases: List<Release>, installed: Map<St
             listOf(Icons.Rounded.Home to "Home", Icons.Rounded.CalendarMonth to "Releases", Icons.Rounded.GridView to "All apps", Icons.Rounded.Favorite to "Pinned", Icons.Rounded.Person to "You"),
             selected = tab, modifier = Modifier.align(Alignment.BottomCenter),
         ) { tab = it }
+        notesFor?.let { a ->
+            NotesSheet(a, states[a.id] ?: State.SOON, onUpdate = { notesFor = null; act(a) }, onClose = { notesFor = null })
+            androidx.activity.compose.BackHandler { notesFor = null }
+        }
         toast?.let { Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 110.dp, start = 20.dp, end = 20.dp), contentAlignment = Alignment.BottomCenter) { Tag(it) } }
     }
     // Releases has no tab bar of its own in the design; back returns home.
-    androidx.activity.compose.BackHandler(tab != 0) { tab = 0 }
+    androidx.activity.compose.BackHandler(tab != 0 && notesFor == null) { tab = 0 }
 }
 
 /** First run: sign in with your Rovian ID, or just tell Rovian what to call you (that stays on this phone). */

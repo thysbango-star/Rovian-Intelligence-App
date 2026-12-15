@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Hands a downloaded, checked APK to Android's own installer (you confirm every install). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Only to tell you when an update is ready. Asked for when you turn update alerts on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- So Rovian can see which Rovian apps you already have (Android hides other apps by default). -->
     <queries>

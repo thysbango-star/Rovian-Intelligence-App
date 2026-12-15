@@ -27,7 +27,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rovian.app.data.Catalog
 import com.rovian.app.data.Release
 import com.rovian.app.ui.AppsScreen
+import com.rovian.app.ui.HomeExtras
 import com.rovian.app.ui.HomeScreen
+import com.rovian.app.ui.NotesSheet
 import com.rovian.app.ui.ReleasesScreen
 import com.rovian.app.ui.Shelf
 import com.rovian.app.ui.State
@@ -63,6 +65,8 @@ class RovianFilm {
     private var pager: PagerState? = null
     private var scope: CoroutineScope? = null
     private var you by mutableStateOf<com.rovian.app.account.RovianUser?>(null)
+    private var notes by mutableStateOf(false)
+    private var editing by mutableStateOf(false)
     private var storage by mutableStateOf<com.rovian.app.account.ValeMe?>(null)
 
     @Test
@@ -70,9 +74,24 @@ class RovianFilm {
         assumeTrue(System.getProperty("rovian.film") == "1")
         out = File(System.getProperty("rovian.filmDir") ?: "build/film").apply { mkdirs() }
         val json = javaClass.classLoader!!.getResource("rovian-catalog.json")!!.readText()
-        val apps = Catalog.parse(json)
-        val installed = mapOf("nebula" to "0.0.1", "forma" to apps.first { it.id == "forma" }.android?.version)
+        // The catalogue is real. On the stage, Nebula is installed at an older build (so its update shows), and Forma's
+        // next build is shown as running (so "Update on its way" shows); both are set up for the film.
+        val apps = Catalog.parse(json).map { if (it.id == "forma") it.copy(building = com.rovian.app.data.Building(java.time.Instant.now(), "film")) else it }
+        val forma = apps.first { it.id == "forma" }.android
+        val installed = mapOf(
+            "nebula" to com.rovian.app.data.Installed("2.0.90", 90),
+            "forma" to com.rovian.app.data.Installed(forma?.versionName, forma?.versionCode ?: 1),
+            "capture" to com.rovian.app.data.Installed("0.1.10", 10),
+        )
         val states = apps.associate { it.id to stateOf(it, installed[it.id]) }
+        // Calendar entries and update history, invented for the film.
+        val today = java.time.LocalDate.now()
+        val events = listOf(
+            com.rovian.app.data.CalendarEvent("1", "nebula", "Nebula 3.6 arrives", "3.6", today.plusDays(5), "planned", "The biggest Nebula update yet."),
+            com.rovian.app.data.CalendarEvent("2", "capture", "Capture beta for Vale backup", "0.2", today.plusDays(2), "beta", null),
+            com.rovian.app.data.CalendarEvent("3", "roundabout", "Roundabout preview", null, today.plusDays(12), "event", null),
+        )
+        val history = listOf(com.rovian.app.data.Updated("capture", "Capture", "0.1.9", "0.1.10", java.time.Instant.now()))
         val releases = apps.mapNotNull { a -> (a.android ?: a.windows)?.published?.let { Release(a.id, (a.android ?: a.windows)!!.version, a.name + " " + (a.android ?: a.windows)!!.version, it) } }
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -80,9 +99,12 @@ class RovianFilm {
             Box(Modifier.fillMaxSize()) {
                 when (scene) {
                     0 -> { val p = rememberPagerState { apps.count { states[it.id] != State.WEB } }; pager = p
-                        HomeScreen("Thys", apps, states, setOf("nebula"), shelf, {}, {}, {}, {}, {}, emptyMap(), pager = p) }
+                        HomeScreen("Thys", apps, states, setOf("nebula"), shelf, {}, {}, {}, {}, {}, emptyMap(), pager = p,
+                            extras = HomeExtras(installed, history = history, askAlerts = shelf == Shelf.UPDATES))
+                        if (notes) NotesSheet(apps.first { it.id == "nebula" }, State.UPDATE, {}, {}) }
                     1 -> AppsScreen(apps, states, selected, {}, {}, {}, {}, {})
-                    2 -> ReleasesScreen(apps, releases, "Thys") {}
+                    2 -> ReleasesScreen(apps, releases, "Thys", onOpen = {}, events = events, admin = true,
+                        startMonth = java.time.YearMonth.from(events.first().date), startDay = events.first().date)
                     3 -> YouScreen("Thys", {}, apps.size, null, user = you, me = storage)
                 }
                 if (caption.isNotEmpty()) Text(caption, color = Color.White, style = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
@@ -92,11 +114,16 @@ class RovianFilm {
         try {
             caption = "Rovian, in the Hey, Catherine design"; hold(2.5)
             for (i in 1..4) { scope?.launch { pager?.animateScrollToPage(i) }; hold(1.1) }
-            caption = "Shelves: what's installed, what needs an update"; shelf = Shelf.INSTALLED; hold(1.6); shelf = Shelf.UPDATES; hold(1.6); shelf = Shelf.ALL; hold(1.0)
+            caption = "Shelves slide, and the cards are dealt in"; shelf = Shelf.INSTALLED; hold(2.0)
+            caption = "Updates: by real version numbers, and what's on its way"; shelf = Shelf.UPDATES; hold(2.6)
+            caption = "What's new, from the release notes"; notes = true; hold(3.0); notes = false; hold(0.6)
+            caption = "Coming soon"; shelf = Shelf.SOON; hold(1.6)
+            shelf = Shelf.ALL; caption = ""; hold(1.2)
             scene = 1; caption = "Every app in a flower frame; pick several"; hold(1.8)
             for (id in listOf("nude", "wave", "passgate")) { selected = selected + id; hold(0.9) }
             hold(1.4)
-            scene = 2; caption = "Release calendar, from each app's real releases"; hold(3.5)
+            scene = 2; caption = "Release calendar: real releases, plus what you plan"; hold(3.4)
+            caption = "Only your admin Rovian ID gets the + and Edit"; hold(2.4)
             scene = 3; caption = "You: sign in with your Rovian ID"; hold(2.8)
             // The account and storage below are invented for the film.
             you = com.rovian.app.account.RovianUser("film", "Catherine", "", null); caption = "Signed in: one account for every Rovian app"; hold(1.6)
