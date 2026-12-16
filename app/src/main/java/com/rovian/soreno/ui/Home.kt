@@ -1,4 +1,4 @@
-package com.rovian.app.ui
+package com.rovian.soreno.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -64,16 +64,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rovian.app.data.Installed
-import com.rovian.app.data.RovianApp
-import com.rovian.app.data.Updated
-import com.rovian.app.design.BlackPill
-import com.rovian.app.design.CircleButton
-import com.rovian.app.design.Grow
-import com.rovian.app.design.Rovian
-import com.rovian.app.design.TwoTone
-import com.rovian.app.design.press
-import com.rovian.app.design.quietClick
+import com.rovian.soreno.data.Installed
+import com.rovian.soreno.data.RovianApp
+import com.rovian.soreno.data.Updated
+import com.rovian.soreno.design.BlackPill
+import com.rovian.soreno.design.CircleButton
+import com.rovian.soreno.design.Grow
+import com.rovian.soreno.design.Rovian
+import com.rovian.soreno.design.TwoTone
+import com.rovian.soreno.design.press
+import com.rovian.soreno.design.quietClick
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -112,6 +112,7 @@ fun HomeScreen(
     onShelf: (Shelf) -> Unit, onPin: (RovianApp) -> Unit, onAction: (RovianApp) -> Unit, onSearch: () -> Unit, onUpdates: () -> Unit,
     progress: Map<String, Float>, pager: PagerState? = null,
     extras: HomeExtras = HomeExtras(), onNotes: (RovianApp) -> Unit = {}, onAlerts: (Boolean) -> Unit = {},
+    onOpen: (RovianApp) -> Unit = {},
 ) {
     val counts = Shelf.entries.associateWith { shelfOf(it, apps, states, pinned).size }
     val updates = states.values.count { it == State.UPDATE }
@@ -152,7 +153,7 @@ fun HomeScreen(
                         val deal = remember { Animatable(if (page < 3) 0f else 1f) }
                         LaunchedEffect(Unit) { kotlinx.coroutines.delay(page * 70L); deal.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 260f)) }
                         AppCard(app, states[app.id] ?: State.SOON, app.id in pinned, progress[app.id], app.id in extras.installing, extras.installed[app.id],
-                            onPin = { onPin(app) }, onAction = { onAction(app) }, onNotes = { onNotes(app) },
+                            onPin = { onPin(app) }, onAction = { onAction(app) }, onNotes = { onNotes(app) }, onOpen = { onOpen(app) },
                             modifier = Modifier.graphicsLayer {
                                 // Cards are dealt in when a shelf opens, then breathe with the swipe.
                                 val d = deal.value
@@ -224,7 +225,7 @@ private fun AlertsCard(onAlerts: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Hear about updates", style = Rovian.label.copy(color = Rovian.Ink))
-            Text("Rovian tells you when one is ready.", style = Rovian.small.copy(color = Rovian.Muted))
+            Text("Soreno tells you when one is ready.", style = Rovian.small.copy(color = Rovian.Muted))
         }
         Text("Not now", style = Rovian.label.copy(color = Rovian.Muted, fontSize = 14.sp), modifier = Modifier.quietClick { onAlerts(false) }.padding(10.dp))
         BlackPill("Turn on") { onAlerts(true) }
@@ -243,7 +244,7 @@ private fun EmptyShelf(s: Shelf, history: List<Updated>) {
                 Shelf.ALL -> "The catalogue is empty."
             }, style = Rovian.title.copy(color = Color.White, fontSize = 26.sp, lineHeight = 30.sp))
             Text(when (s) {
-                Shelf.UPDATES -> "Rovian checks every few hours, and shows an update here the moment it's ready."
+                Shelf.UPDATES -> "Soreno checks every few hours, and shows an update here the moment it's ready."
                 Shelf.INSTALLED -> "Pick one from All to get started."
                 else -> ""
             }, style = Rovian.body.copy(color = Color.White.copy(alpha = 0.85f)), modifier = Modifier.padding(top = 8.dp))
@@ -279,13 +280,14 @@ private fun whenText(at: java.time.Instant): String {
 @Composable
 private fun AppCard(
     app: RovianApp, state: State, pinned: Boolean, progress: Float?, installing: Boolean, have: Installed?,
-    onPin: () -> Unit, onAction: () -> Unit, onNotes: () -> Unit, modifier: Modifier,
+    onPin: () -> Unit, onAction: () -> Unit, onNotes: () -> Unit, modifier: Modifier, onOpen: () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize().padding(bottom = 16.dp)) {
         // The card behind it, as in the design: a lighter sheet peeking over the top.
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.88f).height(60.dp).offset(y = (-14).dp).clip(Rovian.CardShape).background(Color(0x40FFFFFF)))
         Box(Modifier.fillMaxSize().clip(Rovian.CardShape)) {
-            Artwork(app, Modifier.fillMaxSize(), big = true)
+            // Tapping the artwork opens the app's page.
+            Artwork(app, Modifier.fillMaxSize().quietClick(onOpen), big = true)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xB3000000))))
             if (app.building != null && (state == State.INSTALLED || state == State.UPDATE)) OnItsWay(Modifier.align(Alignment.TopStart).padding(16.dp))
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {

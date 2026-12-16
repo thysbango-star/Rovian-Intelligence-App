@@ -1,4 +1,4 @@
-package com.rovian.app.data
+package com.rovian.soreno.data
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -18,10 +18,10 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.rovian.app.MainActivity
-import com.rovian.app.R
-import com.rovian.app.ui.State
-import com.rovian.app.ui.stateOf
+import com.rovian.soreno.MainActivity
+import com.rovian.soreno.R
+import com.rovian.soreno.ui.State
+import com.rovian.soreno.ui.stateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -80,8 +80,13 @@ object Updates {
         return landed
     }
 
+    /** Update apps Soreno installed by itself (on by default; Wi-Fi or mobile data, whenever the check runs). */
+    fun auto(ctx: Context) = prefs(ctx).getBoolean("auto", true)
+    fun setAuto(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("auto", on).apply()
+    fun forget(ctx: Context, appId: String) = prefs(ctx).edit().remove("pending:$appId").apply()
+
     /**
-     * Whether Rovian started an update for this app that Android hasn't finished yet. Forgotten after 15 minutes,
+     * Whether Soreno started an update for this app that Android hasn't finished yet. Forgotten after 15 minutes,
      * so a cancelled install doesn't say "Installing…" for ever.
      */
     fun pending(ctx: Context, appId: String): Boolean {
@@ -113,10 +118,10 @@ object Updates {
         if (fresh.isEmpty() || !canNotify(ctx)) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "When a Rovian app has an update ready"
+            description = "When an app has an update ready in Soreno"
         })
-        val title = if (ready.size == 1) "${ready[0].name} ${ready[0].android!!.label} is ready" else "${ready.size} Rovian updates are ready"
-        val text = if (ready.size == 1) "Tap to update in Rovian." else ready.joinToString(", ") { "${it.name} ${it.android!!.label}" }
+        val title = if (ready.size == 1) "${ready[0].name} ${ready[0].android!!.label} is ready" else "${ready.size} updates are ready in Soreno"
+        val text = if (ready.size == 1) "Tap to update in Soreno." else ready.joinToString(", ") { "${it.name} ${it.android!!.label}" }
         val open = PendingIntent.getActivity(ctx, 7, Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_UPDATES, true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_rovian).setContentTitle(title).setContentText(text)
@@ -131,10 +136,22 @@ object Updates {
 /** The background check: reads the catalogue, notes landed updates, and announces new ones. */
 class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result = try {
+        val ctx = applicationContext
         val apps = Catalog.fetch()
-        val installed = apps.associate { it.id to Catalog.installed(applicationContext, it) }
-        Updates.settle(applicationContext, apps, installed)
-        Updates.announce(applicationContext, apps, installed)
+        var installed = apps.associate { it.id to Catalog.installed(ctx, it) }
+        Updates.settle(ctx, apps, installed)
+        // Automatic updates: apps Soreno installed, on Android 12 and later, after Defender has checked each one.
+        if (Updates.auto(ctx) && android.os.Build.VERSION.SDK_INT >= 31) {
+            for (a in apps.filter { stateOf(it, installed[it.id]) == State.UPDATE && Catalog.installedBySoreno(ctx, it) }) {
+                runCatching {
+                    Updates.started(ctx, a, installed[a.id])
+                    val v = Catalog.install(ctx, a, {}, silent = true)
+                    if (v.blocked) Updates.forget(ctx, a.id)
+                }.onFailure { Updates.forget(ctx, a.id) }
+            }
+            installed = apps.associate { it.id to Catalog.installed(ctx, it) }
+        }
+        Updates.announce(ctx, apps, installed)
         Result.success()
     } catch (e: Exception) { Result.retry() }
 }

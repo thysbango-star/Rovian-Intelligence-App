@@ -1,4 +1,4 @@
-package com.rovian.app
+package com.rovian.soreno
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -24,17 +24,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rovian.app.data.Catalog
-import com.rovian.app.data.Release
-import com.rovian.app.ui.AppsScreen
-import com.rovian.app.ui.HomeExtras
-import com.rovian.app.ui.HomeScreen
-import com.rovian.app.ui.NotesSheet
-import com.rovian.app.ui.ReleasesScreen
-import com.rovian.app.ui.Shelf
-import com.rovian.app.ui.State
-import com.rovian.app.ui.YouScreen
-import com.rovian.app.ui.stateOf
+import com.rovian.soreno.data.Catalog
+import com.rovian.soreno.data.Release
+import com.rovian.soreno.ui.AppsScreen
+import com.rovian.soreno.ui.HomeExtras
+import com.rovian.soreno.ui.HomeScreen
+import com.rovian.soreno.ui.NotesSheet
+import com.rovian.soreno.ui.ReleasesScreen
+import com.rovian.soreno.ui.Shelf
+import com.rovian.soreno.ui.State
+import com.rovian.soreno.ui.YouScreen
+import com.rovian.soreno.ui.stateOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assume.assumeTrue
@@ -46,14 +46,15 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Records the Rovian app from the real screens, at 30 fps, fed by a copy of the real Rovian catalogue
- * (src/test/resources/rovian-catalog.json, as published on the catalog branch). On the recording stage no
- * Rovian app is installed, except Nebula and Forma, shown as installed so every state appears. Only runs with -Pfilm.
+ * Records Soreno from the real screens, at 30 fps, fed by a copy of the real Rovian catalogue
+ * (src/test/resources/rovian-catalog.json, as published on the catalog branch). On the recording stage Nebula,
+ * Forma and Capture are shown as installed so every state appears. The fingerprint is a stand-in (a film can't
+ * touch a sensor), and Defender's checks are shown as they read for a real Nebula update. Only runs with -Pfilm.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w400dp-h866dp-xhdpi")
-class RovianFilm {
+class SorenoFilm {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val fps = 30
     private var frame = 0
@@ -64,10 +65,14 @@ class RovianFilm {
     private var selected by mutableStateOf(emptySet<String>())
     private var pager: PagerState? = null
     private var scope: CoroutineScope? = null
-    private var you by mutableStateOf<com.rovian.app.account.RovianUser?>(null)
+    private var you by mutableStateOf<com.rovian.soreno.account.RovianUser?>(null)
     private var notes by mutableStateOf(false)
     private var editing by mutableStateOf(false)
-    private var storage by mutableStateOf<com.rovian.app.account.ValeMe?>(null)
+    private var storage by mutableStateOf<com.rovian.soreno.account.ValeMe?>(null)
+    private var getting by mutableStateOf(false)
+    private var working by mutableStateOf<com.rovian.soreno.ui.Working?>(null)
+    private var verdict by mutableStateOf<com.rovian.soreno.data.Verdict?>(null)
+    private var auto by mutableStateOf(true)
 
     @Test
     fun film() {
@@ -76,28 +81,33 @@ class RovianFilm {
         val json = javaClass.classLoader!!.getResource("rovian-catalog.json")!!.readText()
         // The catalogue is real. On the stage, Nebula is installed at an older build (so its update shows), and Forma's
         // next build is shown as running (so "Update on its way" shows); both are set up for the film.
-        val apps = Catalog.parse(json).map { if (it.id == "forma") it.copy(building = com.rovian.app.data.Building(java.time.Instant.now(), "film")) else it }
+        val apps = Catalog.parse(json).map { if (it.id == "forma") it.copy(building = com.rovian.soreno.data.Building(java.time.Instant.now(), "film")) else it }
         val forma = apps.first { it.id == "forma" }.android
         val installed = mapOf(
-            "nebula" to com.rovian.app.data.Installed("2.0.90", 90),
-            "forma" to com.rovian.app.data.Installed(forma?.versionName, forma?.versionCode ?: 1),
-            "capture" to com.rovian.app.data.Installed("0.1.10", 10),
+            "nebula" to com.rovian.soreno.data.Installed("2.0.90", 90),
+            "forma" to com.rovian.soreno.data.Installed(forma?.versionName, forma?.versionCode ?: 1),
+            "capture" to com.rovian.soreno.data.Installed("0.1.10", 10),
         )
         val states = apps.associate { it.id to stateOf(it, installed[it.id]) }
         // Calendar entries and update history, invented for the film.
         val today = java.time.LocalDate.now()
         val events = listOf(
-            com.rovian.app.data.CalendarEvent("1", "nebula", "Nebula 3.6 arrives", "3.6", today.plusDays(5), "planned", "The biggest Nebula update yet."),
-            com.rovian.app.data.CalendarEvent("2", "capture", "Capture beta for Vale backup", "0.2", today.plusDays(2), "beta", null),
-            com.rovian.app.data.CalendarEvent("3", "roundabout", "Roundabout preview", null, today.plusDays(12), "event", null),
+            com.rovian.soreno.data.CalendarEvent("1", "nebula", "Nebula 3.6 arrives", "3.6", today.plusDays(5), "planned", "The biggest Nebula update yet."),
+            com.rovian.soreno.data.CalendarEvent("2", "capture", "Capture beta for Vale backup", "0.2", today.plusDays(2), "beta", null),
+            com.rovian.soreno.data.CalendarEvent("3", "roundabout", "Roundabout preview", null, today.plusDays(12), "event", null),
         )
-        val history = listOf(com.rovian.app.data.Updated("capture", "Capture", "0.1.9", "0.1.10", java.time.Instant.now()))
+        val history = listOf(com.rovian.soreno.data.Updated("capture", "Capture", "0.1.9", "0.1.10", java.time.Instant.now()))
         val releases = apps.mapNotNull { a -> (a.android ?: a.windows)?.published?.let { Release(a.id, (a.android ?: a.windows)!!.version, a.name + " " + (a.android ?: a.windows)!!.version, it) } }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             scope = rememberCoroutineScope()
             Box(Modifier.fillMaxSize()) {
                 when (scene) {
+                    10 -> com.rovian.soreno.ui.TodayScreen("Thys", com.rovian.soreno.ui.stories(apps, states, events)) {}
+                    11 -> { val neb = apps.first { it.id == "nebula" }
+                        com.rovian.soreno.ui.AppPage(neb, if (working == null && verdict != null) State.INSTALLED else State.UPDATE, installed["nebula"], working, verdict, {}, {}, {})
+                        if (getting) com.rovian.soreno.ui.GetSheet(listOf(neb), "Thys", update = true,
+                            authenticate = { kotlinx.coroutines.delay(1500); true }, onConfirmed = { getting = false }, onCancel = { getting = false }) }
                     0 -> { val p = rememberPagerState { apps.count { states[it.id] != State.WEB } }; pager = p
                         HomeScreen("Thys", apps, states, setOf("nebula"), shelf, {}, {}, {}, {}, {}, emptyMap(), pager = p,
                             extras = HomeExtras(installed, history = history, askAlerts = shelf == Shelf.UPDATES))
@@ -105,14 +115,30 @@ class RovianFilm {
                     1 -> AppsScreen(apps, states, selected, {}, {}, {}, {}, {})
                     2 -> ReleasesScreen(apps, releases, "Thys", onOpen = {}, events = events, admin = true,
                         startMonth = java.time.YearMonth.from(events.first().date), startDay = events.first().date)
-                    3 -> YouScreen("Thys", {}, apps.size, null, user = you, me = storage)
+                    3 -> YouScreen("Thys", {}, apps.size, null, user = you, me = storage, autoUpdates = auto)
                 }
                 if (caption.isNotEmpty()) Text(caption, color = Color.White, style = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).background(Color(0xB3111111), CircleShape).padding(horizontal = 14.dp, vertical = 7.dp))
             }
         }
         try {
-            caption = "Rovian, in the Hey, Catherine design"; hold(2.5)
+            scene = 10; caption = "Soreno: Rovian's app store. Today, from real releases"; hold(3.4)
+            scene = 11; caption = "Every app gets a Liquid Glass icon"; hold(2.6)
+            caption = "What it can access, read from its file before you download"; hold(2.4)
+            caption = "Get: confirm with your fingerprint"; getting = true; hold(2.4)
+            caption = "A ring draws round it, and it becomes a tick"; hold(1.8)
+            caption = "Downloading"
+            for (i in 0..45) { working = com.rovian.soreno.ui.Working(progress = i / 45f); hold(1.0 / 15) }
+            caption = "Rovian Defender checks it before Android sees it"; working = com.rovian.soreno.ui.Working(checking = true); hold(1.4)
+            verdict = com.rovian.soreno.data.Verdict(listOf(
+                com.rovian.soreno.data.Check("Matches what GitHub built", "The file's fingerprint is the one in the Rovian catalogue.", true, true),
+                com.rovian.soreno.data.Check("It's Nebula", "Package com.nebula.assistant.", true, true),
+                com.rovian.soreno.data.Check("Same developer as your version", "Signed with the same key as the Nebula on this phone.", true, true),
+                com.rovian.soreno.data.Check("Asks for 2 sensitive things", "Location, Contacts. Android asks you before it gets them.", false),
+            ), emptyList())
+            hold(2.6); working = com.rovian.soreno.ui.Working(installing = true); caption = "Then Android installs it"; hold(1.6)
+            working = null; caption = "Done"; hold(1.4)
+            scene = 0; caption = "Your apps, in the Hey, Catherine design"; hold(2.0)
             for (i in 1..4) { scope?.launch { pager?.animateScrollToPage(i) }; hold(1.1) }
             caption = "Shelves slide, and the cards are dealt in"; shelf = Shelf.INSTALLED; hold(2.0)
             caption = "Updates: by real version numbers, and what's on its way"; shelf = Shelf.UPDATES; hold(2.6)
@@ -126,8 +152,9 @@ class RovianFilm {
             caption = "Only your admin Rovian ID gets the + and Edit"; hold(2.4)
             scene = 3; caption = "You: sign in with your Rovian ID"; hold(2.8)
             // The account and storage below are invented for the film.
-            you = com.rovian.app.account.RovianUser("film", "Catherine", "", null); caption = "Signed in: one account for every Rovian app"; hold(1.6)
-            storage = com.rovian.app.account.ValeMe("film", "", "Catherine", 18_400_000_000L, 1L shl 40); caption = "Your Vale storage, the same on every device"; hold(3.2)
+            you = com.rovian.soreno.account.RovianUser("film", "Catherine", "", null); caption = "Signed in: one account for every Rovian app"; hold(1.6)
+            storage = com.rovian.soreno.account.ValeMe("film", "", "Catherine", 18_400_000_000L, 1L shl 40); caption = "Your Vale storage, the same on every device"; hold(2.4)
+            caption = "Apps you got from Soreno update by themselves"; auto = false; hold(0.8); auto = true; hold(2.0)
         } finally { finish() }
     }
 
@@ -146,7 +173,7 @@ class RovianFilm {
         val tool = System.getProperty("rovian.ffmpeg").orEmpty()
         if (raw == null && tool.isNotEmpty() && File(tool).canExecute()) {
             ffmpeg = ProcessBuilder(tool, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "${w}x$h", "-r", "$fps", "-i", "-",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", File(out, "rovian-film.mp4").absolutePath)
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", File(out, "soreno-film.mp4").absolutePath)
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start()
             raw = java.io.BufferedOutputStream(ffmpeg!!.outputStream, 1 shl 22)
         }
@@ -155,5 +182,5 @@ class RovianFilm {
         frame++; bmp.recycle()
     }
 
-    private fun finish() { raw?.close(); ffmpeg?.waitFor(); raw = null; println("Rovian film: $frame frames") }
+    private fun finish() { raw?.close(); ffmpeg?.waitFor(); raw = null; println("Soreno film: $frame frames") }
 }

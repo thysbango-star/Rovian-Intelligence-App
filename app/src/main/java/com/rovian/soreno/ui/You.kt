@@ -1,4 +1,4 @@
-package com.rovian.app.ui
+package com.rovian.soreno.ui
 
 import android.content.Intent
 import android.net.Uri
@@ -33,17 +33,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.rovian.app.account.RovianUser
-import com.rovian.app.account.Vale
-import com.rovian.app.account.ValeMe
-import com.rovian.app.design.BlackPill
-import com.rovian.app.design.Rovian
-import com.rovian.app.design.TwoTone
-import com.rovian.app.design.press
+import com.rovian.soreno.account.RovianUser
+import com.rovian.soreno.account.Vale
+import com.rovian.soreno.account.ValeMe
+import com.rovian.soreno.design.BlackPill
+import com.rovian.soreno.design.Rovian
+import com.rovian.soreno.design.TwoTone
+import com.rovian.soreno.design.press
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 
@@ -56,6 +57,7 @@ fun YouScreen(
     name: String, onName: () -> Unit, apps: Int, checkedAt: String?,
     user: RovianUser? = null, me: ValeMe? = null, message: String? = null,
     onSignIn: () -> Unit = {}, onSignOut: () -> Unit = {},
+    autoUpdates: Boolean = true, onAutoUpdates: (Boolean) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().background(Rovian.canvasBrush).verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 22.dp)) {
@@ -111,6 +113,20 @@ fun YouScreen(
         }
         message?.let { Text(it, style = Rovian.small.copy(color = Rovian.OrangeDeep), modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(12.dp))
+        // Automatic updates: Soreno updates the apps it installed by itself (Android 12 and later), after Defender checks each one.
+        Row(Modifier.fillMaxWidth().clip(Rovian.TileShape).background(Color.White).press { onAutoUpdates(!autoUpdates) }.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text("Update apps automatically", style = Rovian.label.copy(color = Rovian.Ink))
+                Text(if (autoUpdates) "Apps you got from Soreno update by themselves, each checked by Rovian Defender first." else "Soreno tells you about updates; you choose when.",
+                    style = Rovian.small.copy(color = Rovian.Muted))
+            }
+            val k by animateFloatAsState(if (autoUpdates) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 520f), label = "auto")
+            Box(Modifier.size(width = 52.dp, height = 32.dp).clip(CircleShape).background(androidx.compose.ui.graphics.lerp(Rovian.Blush, Rovian.Orange, k)).padding(4.dp)) {
+                Box(Modifier.graphicsLayer { translationX = k * 20.dp.toPx() }.size(24.dp).clip(CircleShape).background(Color.White))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().clip(Rovian.TileShape).background(Color.White).padding(18.dp)) {
             Text("Catalogue", style = Rovian.small.copy(color = Rovian.Muted))
             Text("$apps apps, from each app's own GitHub release. Every download is checked against its SHA-256 before Android installs it.", style = Rovian.body.copy(color = Rovian.Ink))
@@ -126,7 +142,7 @@ fun UsageBar(k: Float) {
     val shown by animateFloatAsState(k.coerceIn(0f, 1f), spring(dampingRatio = 0.9f, stiffness = 120f), label = "bar")
     Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(Rovian.Blush)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(shown.coerceAtLeast(0.02f)).clip(CircleShape)
-            .background(Brush.horizontalGradient(listOf(Color(0xFFEFA25F), Rovian.Orange))))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFFF7A90), Rovian.Orange))))
     }
 }
 

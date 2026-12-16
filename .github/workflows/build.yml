@@ -82,13 +82,13 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest --tests 'com.rovian.app.RovianFilm' -Pfilm -Pffmpeg="$(which ffmpeg)" 2>&1 | tee film.log
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests 'com.rovian.soreno.SorenoFilm' -Pfilm -Pffmpeg="$(which ffmpeg)" 2>&1 | tee film.log
           ls -la build/film | head -40
       - name: Save log
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rovian-film-log
+          name: soreno-film-log
           path: |
             film.log
             app/build/reports/tests
@@ -99,7 +99,8 @@ jobs:
           cp build/film/*.mp4 build/film/still-*.png /tmp/film/ 2>/dev/null || true
           tail -c 60000 film.log > /tmp/film/film.log || true
           cd /tmp/film
-          git init -q -b film
+          # While Soreno lives on a branch of this repository, its film goes to its own branch, not the Rovian app's.
+          git init -q -b film-soreno
           git config user.name "Rovian CI"; git config user.email "ci@rovian.local"
           git add . && git commit -q -m "Film from ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" film
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" film-soreno

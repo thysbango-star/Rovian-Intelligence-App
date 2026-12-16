@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.rovian.app"
+    namespace = "com.rovian.soreno"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.rovian.app"
+        applicationId = "com.rovian.soreno"
         minSdk = 29
         targetSdk = 35
         // Cloud builds number themselves so each new APK installs over the last one.
@@ -78,6 +78,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
 
     // Only for recording the film on CI (not in the app).
     testImplementation(composeBom)

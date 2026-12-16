@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-15T21:18:45+00:00",
+  "generated": "2026-12-16T09:00:41+00:00",
   "apps": [
     {
       "id": "forma",
@@ -29,7 +29,22 @@
           "updated": "2026-12-12T06:10:03Z",
           "package": "com.rovian.forma",
           "versionCode": 21,
-          "versionName": "0.1.21"
+          "versionName": "0.1.21",
+          "permissions": [
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.ACCESS_NOTIFICATION_POLICY",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.INTERNET",
+            "android.permission.NFC",
+            "android.permission.READ_CALENDAR",
+            "android.permission.READ_CONTACTS",
+            "android.permission.RECORD_AUDIO",
+            "android.permission.REQUEST_DELETE_PACKAGES",
+            "android.permission.SET_WALLPAPER",
+            "android.permission.WRITE_SETTINGS",
+            "com.rovian.forma.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },
@@ -60,7 +75,18 @@
           "updated": "2026-11-27T00:23:58Z",
           "package": "os.nude.browser",
           "versionCode": 1,
-          "versionName": "0.1.0"
+          "versionName": "0.1.0",
+          "permissions": [
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.CAMERA",
+            "android.permission.INTERNET",
+            "android.permission.MODIFY_AUDIO_SETTINGS",
+            "android.permission.RECORD_AUDIO",
+            "os.nude.browser.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },
@@ -81,7 +107,15 @@
           "updated": "2026-11-27T00:23:58Z",
           "package": "os.rovian.passgate",
           "versionCode": 4,
-          "versionName": "0.4.0"
+          "versionName": "0.4.0",
+          "permissions": [
+            "android.permission.CAMERA",
+            "android.permission.INTERNET",
+            "android.permission.USE_BIOMETRIC",
+            "android.permission.USE_FINGERPRINT",
+            "os.rovian.passgate.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },
@@ -102,7 +136,20 @@
           "updated": "2026-11-27T00:23:58Z",
           "package": "os.rovian.defender",
           "versionCode": 2,
-          "versionName": "0.2.0"
+          "versionName": "0.2.0",
+          "permissions": [
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.CAMERA",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.INTERNET",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.QUERY_ALL_PACKAGES",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            "android.permission.REQUEST_DELETE_PACKAGES",
+            "android.permission.WAKE_LOCK",
+            "os.rovian.defender.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },
@@ -123,7 +170,41 @@
           "updated": "2026-12-12T06:18:02Z",
           "package": "com.nebula.assistant",
           "versionCode": 96,
-          "versionName": "2.0.96"
+          "versionName": "2.0.96",
+          "permissions": [
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.ACCESS_NOTIFICATION_POLICY",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.ANSWER_PHONE_CALLS",
+            "android.permission.BLUETOOTH",
+            "android.permission.BLUETOOTH_CONNECT",
+            "android.permission.CALL_PHONE",
+            "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+            "android.permission.CHANGE_WIFI_STATE",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+            "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+            "android.permission.INTERNET",
+            "android.permission.KILL_BACKGROUND_PROCESSES",
+            "android.permission.MODIFY_AUDIO_SETTINGS",
+            "android.permission.NEARBY_WIFI_DEVICES",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.READ_CALENDAR",
+            "android.permission.READ_CONTACTS",
+            "android.permission.READ_PHONE_STATE",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            "android.permission.RECORD_AUDIO",
+            "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+            "android.permission.SEND_SMS",
+            "android.permission.SYSTEM_ALERT_WINDOW",
+            "android.permission.VIBRATE",
+            "android.permission.WAKE_LOCK",
+            "android.permission.WRITE_SETTINGS",
+            "com.android.alarm.permission.SET_ALARM",
+            "com.nebula.assistant.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },
@@ -144,7 +225,19 @@
           "updated": "2026-11-23T04:43:15Z",
           "package": "app.wave.android",
           "versionCode": 5,
-          "versionName": "1.0.5"
+          "versionName": "1.0.5",
+          "permissions": [
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+            "android.permission.INTERNET",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.READ_EXTERNAL_STORAGE",
+            "android.permission.READ_MEDIA_AUDIO",
+            "android.permission.WAKE_LOCK",
+            "app.wave.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },
@@ -173,7 +266,18 @@
           "updated": "2026-12-13T06:47:43Z",
           "package": "com.rovian.capture",
           "versionCode": 10,
-          "versionName": "0.1.10"
+          "versionName": "0.1.10",
+          "permissions": [
+            "android.permission.ACCESS_MEDIA_LOCATION",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.INTERNET",
+            "android.permission.READ_EXTERNAL_STORAGE",
+            "android.permission.READ_MEDIA_IMAGES",
+            "android.permission.READ_MEDIA_VIDEO",
+            "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+            "com.rovian.capture.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },
@@ -194,7 +298,13 @@
           "updated": "2026-12-13T06:47:51Z",
           "package": "com.rovian.app",
           "versionCode": 9,
-          "versionName": "0.1.9"
+          "versionName": "0.1.9",
+          "permissions": [
+            "android.permission.INTERNET",
+            "android.permission.REQUEST_INSTALL_PACKAGES",
+            "com.rovian.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "targetSdk": 35
         }
       }
     },

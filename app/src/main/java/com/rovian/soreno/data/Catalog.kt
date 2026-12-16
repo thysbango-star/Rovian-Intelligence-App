@@ -1,4 +1,4 @@
-package com.rovian.app.data
+package com.rovian.soreno.data
 
 import android.app.PendingIntent
 import android.content.Context
@@ -24,6 +24,8 @@ import java.time.Instant
 data class Package(
     val version: String, val published: Instant?, val file: String, val url: String, val size: Long, val sha256: String,
     val versionCode: Long? = null, val versionName: String? = null, val packageName: String? = null,
+    /** The permissions the APK asks for, read by the catalogue, so Soreno can show them before you download. */
+    val permissions: List<String> = emptyList(),
 ) {
     /** What to call this version: the APK's own name ("3.6.0"), else the release tag without its "v". */
     val label: String get() = (versionName?.takeIf { it.isNotBlank() } ?: version).removePrefix("v").removePrefix("V")
@@ -67,7 +69,7 @@ data class AppInfo(val pkg: String?, val tagline: String, val kind: String, val 
             "wave" -> AppInfo("app.wave.android", "Music, all in one place", "Music", Color(0xFF7FC8FF), Color(0xFF2F6FE0), "thysbango-star/Wave")
             "capture" -> AppInfo("com.rovian.capture", "Your photos, and your year, Frozen in Time", "Photos", Color(0xFFF3C9B1), Color(0xFFE5873D), "thysbango-star/Capture")
             "r3cket" -> AppInfo(null, "Game mode for your PC", "PC games", Color(0xFFB8FF3D), Color(0xFF3A8A1F), "thysbango-star/R3cket")
-            "rovianapp" -> AppInfo("com.rovian.app", "This app: every Rovian app in one place", "Hub", Color(0xFFEFA25F), Color(0xFFD06F28), "thysbango-star/Rovian-Intelligence-App")
+            "rovianapp" -> AppInfo("com.rovian.app", "Your Rovian account: profile, sign-ins, security", "Account", Color(0xFFEFA25F), Color(0xFFD06F28), "thysbango-star/Rovian-Intelligence-App")
             "mood" -> AppInfo(null, "Cast to your TV", "Casting", Color(0xFFD9B8FF), Color(0xFF7B5CFF), "thysbango-star/Mood")
             else -> AppInfo(null, "On the web", "Web", Color(0xFFE6E0DA), Color(0xFFB5ABA3), null)
         }
@@ -90,7 +92,8 @@ object Catalog {
                     it.optString("file"), it.optString("url"), it.optLong("size"), it.optString("sha256"),
                     versionCode = if (it.has("versionCode")) it.optLong("versionCode") else null,
                     versionName = it.optString("versionName").takeIf { v -> v.isNotBlank() && v != "null" },
-                    packageName = it.optString("package").takeIf { v -> v.isNotBlank() && v != "null" })
+                    packageName = it.optString("package").takeIf { v -> v.isNotBlank() && v != "null" },
+                    permissions = it.optJSONArray("permissions")?.let { a -> (0 until a.length()).map { i -> a.getString(i) } } ?: emptyList())
             }
             val st = a.optJSONObject("status")
             val b = a.optJSONObject("building")?.let { Building(runCatching { Instant.parse(it.optString("since")) }.getOrNull(), it.optString("title")) }
@@ -161,7 +164,17 @@ object Catalog {
      * Downloads the APK, checks it byte for byte against the catalogue's SHA-256, then hands it to Android's
      * installer, which asks you to confirm. [progress] gets 0..1. Throws with a plain message if anything is off.
      */
-    suspend fun install(context: Context, app: RovianApp, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+    /** Download, Defender check and install in one go (used by automatic updates). Returns Defender's verdict. */
+    suspend fun install(context: Context, app: RovianApp, progress: (Float) -> Unit, silent: Boolean = false): Verdict {
+        val f = download(context, app, progress)
+        val v = Defender.check(context, app, f)
+        if (v.blocked) { f.delete(); return v }
+        commit(context, app, f, silent)
+        return v
+    }
+
+    /** Fetches the APK and checks it is byte for byte the one the catalogue lists. */
+    suspend fun download(context: Context, app: RovianApp, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val p = app.android ?: error("${app.name} has no Android build yet.")
         val dir = File(context.getExternalFilesDir(null), "downloads").apply { mkdirs() }
         val f = File(dir, p.file)
@@ -181,15 +194,36 @@ object Catalog {
         }
         val sum = md.digest().joinToString("") { "%02x".format(it) }
         if (!sum.equals(p.sha256, ignoreCase = true)) { f.delete(); error("The download didn't match the catalogue, so it wasn't installed.") }
+        f
+    }
+
+    /**
+     * Hands a checked APK to Android. [silent]: for an update to an app Soreno installed, on Android 12 and later,
+     * Android can install it without asking again (you approved Soreno to keep its apps up to date).
+     */
+    suspend fun commit(context: Context, app: RovianApp, f: File, silent: Boolean = false) = withContext(Dispatchers.IO) {
+        val p = app.android ?: error("${app.name} has no Android build yet.")
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        app.info.pkg?.let { params.setAppPackageName(it) }
+        (p.packageName ?: app.info.pkg)?.let { params.setAppPackageName(it) }
+        if (silent && Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         val id = installer.createSession(params)
         installer.openSession(id).use { s ->
             s.openWrite(p.file, 0, f.length()).use { out -> f.inputStream().use { it.copyTo(out) }; s.fsync(out) }
-            val intent = PendingIntent.getBroadcast(context, id, Intent("com.rovian.app.INSTALLED").setPackage(context.packageName), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val intent = PendingIntent.getBroadcast(context, id, Intent("com.rovian.soreno.INSTALLED").setPackage(context.packageName)
+                .putExtra("app", app.name), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             s.commit(intent.intentSender)
         }
         f.delete()
+    }
+
+    /** Whether Soreno installed this app (so Android lets it update the app without asking each time). */
+    fun installedBySoreno(context: Context, app: RovianApp): Boolean {
+        val pkg = app.android?.packageName ?: app.info.pkg ?: return false
+        return runCatching {
+            val src = if (Build.VERSION.SDK_INT >= 30) context.packageManager.getInstallSourceInfo(pkg).installingPackageName
+            else @Suppress("DEPRECATION") context.packageManager.getInstallerPackageName(pkg)
+            src == context.packageName
+        }.getOrDefault(false)
     }
 }

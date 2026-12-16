@@ -1,4 +1,4 @@
-package com.rovian.app.account
+package com.rovian.soreno.account
 
 import android.content.Context
 import android.net.Uri

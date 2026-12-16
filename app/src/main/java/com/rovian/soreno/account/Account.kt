@@ -1,4 +1,4 @@
-package com.rovian.app.account
+package com.rovian.soreno.account
 
 import android.content.Context
 import android.content.Intent
@@ -7,7 +7,7 @@ import android.net.Uri
 /** The Rovian app's Rovian ID (Meditate) and Vale storage. One of each for the whole app. */
 object Account {
     const val CLIENT_ID = "640dd5c9-f246-46cf-913c-51ef06011452"
-    const val REDIRECT = "rovian://auth/callback"
+    const val REDIRECT = "soreno://auth/callback"
 
     @Volatile private var one: RovianId? = null
     fun id(ctx: Context): RovianId = one ?: synchronized(this) { one ?: RovianId(ctx.applicationContext, CLIENT_ID, REDIRECT).also { one = it } }

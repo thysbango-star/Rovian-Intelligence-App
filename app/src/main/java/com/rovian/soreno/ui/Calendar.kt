@@ -1,4 +1,4 @@
-package com.rovian.app.ui
+package com.rovian.soreno.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -58,16 +58,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rovian.app.data.CalendarEvent
-import com.rovian.app.data.Release
-import com.rovian.app.data.ReleaseCalendar
-import com.rovian.app.data.RovianApp
-import com.rovian.app.design.BlackPill
-import com.rovian.app.design.Chip
-import com.rovian.app.design.CircleButton
-import com.rovian.app.design.Grow
-import com.rovian.app.design.Rovian
-import com.rovian.app.design.quietClick
+import com.rovian.soreno.data.CalendarEvent
+import com.rovian.soreno.data.Release
+import com.rovian.soreno.data.ReleaseCalendar
+import com.rovian.soreno.data.RovianApp
+import com.rovian.soreno.design.BlackPill
+import com.rovian.soreno.design.Chip
+import com.rovian.soreno.design.CircleButton
+import com.rovian.soreno.design.Grow
+import com.rovian.soreno.design.Rovian
+import com.rovian.soreno.design.quietClick
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth

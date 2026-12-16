@@ -1,4 +1,4 @@
-package com.rovian.app.design
+package com.rovian.soreno.design
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rovian.app.R
+import com.rovian.soreno.R
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
@@ -79,10 +79,10 @@ object Rovian {
     // Colour
     val Canvas = Color(0xFFF7F1EC)
     val CanvasTop = Color(0xFFFFFCFA)
-    val Blush = Color(0xFFF0DCCF)
-    val Peach = Color(0xFFEFC4A8)
-    val Orange = Color(0xFFE5873D)
-    val OrangeDeep = Color(0xFFD06F28)
+    val Blush = Color(0xFFF6DCE1)
+    val Peach = Color(0xFFF7C1CB)
+    val Orange = Color(0xFFFF3358)   // Soreno red-pink (named Orange: the shared Rovian design slot for the brand colour)
+    val OrangeDeep = Color(0xFFE0244A)
     val Ink = Color(0xFF111111)
     val Muted = Color(0xFF948A83)
     val Faint = Color(0xFFC5BBB4)
@@ -94,7 +94,7 @@ object Rovian {
     val Blue = Color(0xFF3D7BFF)
 
     val canvasBrush = Brush.verticalGradient(0f to CanvasTop, 0.55f to Canvas, 1f to Blush)
-    val warmBrush = Brush.verticalGradient(listOf(Color(0xFFEFA25F), Orange, OrangeDeep))
+    val warmBrush = Brush.verticalGradient(listOf(Color(0xFFFF7A90), Orange, OrangeDeep))
 
     // Shape
     val CardShape = RoundedCornerShape(32.dp)

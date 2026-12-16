@@ -1,4 +1,4 @@
-package com.rovian.app
+package com.rovian.soreno
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -6,25 +6,25 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
-import com.rovian.app.account.Account
-import com.rovian.app.account.RovianIdError
-import com.rovian.app.data.Catalog
-import com.rovian.app.data.Installed
-import com.rovian.app.data.Release
-import com.rovian.app.data.RovianApp
-import com.rovian.app.data.Updated
-import com.rovian.app.data.Updates
-import com.rovian.app.ui.RovianApp
+import com.rovian.soreno.account.Account
+import com.rovian.soreno.account.RovianIdError
+import com.rovian.soreno.data.Catalog
+import com.rovian.soreno.data.Installed
+import com.rovian.soreno.data.Release
+import com.rovian.soreno.data.RovianApp
+import com.rovian.soreno.data.Updated
+import com.rovian.soreno.data.Updates
+import com.rovian.soreno.ui.RovianApp
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private var apps by mutableStateOf<List<RovianApp>?>(null)
     private var releases by mutableStateOf<List<Release>>(emptyList())
     private var installed by mutableStateOf<Map<String, Installed?>>(emptyMap())
@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    companion object { const val EXTRA_UPDATES = "com.rovian.app.UPDATES" }
+    companion object { const val EXTRA_UPDATES = "com.rovian.soreno.UPDATES" }
 }
 
 /** Android's installer reports back here; when it needs you to confirm, we show its screen. */
