@@ -390,7 +390,7 @@ fun NotesSheet(app: RovianApp, state: State, onUpdate: () -> Unit, onClose: () -
 }
 
 /** Release notes in three kinds of line: headings, bullets and paragraphs. Markdown marks are dropped. */
-private fun notesBlocks(md: String): List<Pair<Char, String>> = md.lines().map { it.trim() }.filter { it.isNotEmpty() }
+internal fun notesBlocks(md: String): List<Pair<Char, String>> = md.lines().map { it.trim() }.filter { it.isNotEmpty() }
     // Lines meant for the build system or GitHub, not for people: commit hashes, CI markers, download steps.
     .filterNot { l ->
         Regex("(?i)^(built from|co-authored-by|claude-session|install on your phone|signed-off-by)").containsMatchIn(l.trimStart('-', '*', ' ')) ||
@@ -404,4 +404,4 @@ private fun notesBlocks(md: String): List<Pair<Char, String>> = md.lines().map {
         l.startsWith("- ") || l.startsWith("* ") || l.startsWith("• ") -> 'b' to clean(l.drop(2))
         else -> 'p' to clean(l)
     }
-}.filter { it.second.isNotBlank() }.take(80)
+}.filter { it.second.isNotBlank() && !Regex("(?i)^what'?s new:?$").matches(it.second) }.take(80)

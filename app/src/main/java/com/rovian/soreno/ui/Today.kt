@@ -52,8 +52,7 @@ data class Story(val app: RovianApp, val label: String, val title: String, val l
 fun stories(apps: List<RovianApp>, states: Map<String, State>, events: List<CalendarEvent>, now: Instant = Instant.now()): List<Story> {
     val out = LinkedHashMap<String, Story>()
     fun put(s: Story) { out.putIfAbsent(s.app.id, s) }
-    fun firstNote(a: RovianApp) = a.notes?.lines()?.map { it.trim().trimStart('-', '*', '•', '#', ' ') }
-        ?.firstOrNull { it.length > 12 && !it.startsWith("Install", true) && !it.startsWith("Built from", true) && !it.contains("What's new", true) }
+    fun firstNote(a: RovianApp) = a.notes?.let { notesBlocks(it) }?.firstOrNull { it.first != 'h' && it.second.length > 12 }?.second
     apps.filter { states[it.id] == State.UPDATE }.forEach { put(Story(it, "Update ready", "${it.name} ${it.android?.label ?: ""}".trim(), firstNote(it) ?: it.info.tagline)) }
     apps.filter { it.building != null }.forEach { put(Story(it, "On its way", "${it.name}'s next version is being built", "Soreno tells you the moment it's ready.")) }
     events.filter { !it.date.isBefore(LocalDate.now()) }.sortedBy { it.date }.forEach { e ->

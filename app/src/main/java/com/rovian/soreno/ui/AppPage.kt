@@ -104,9 +104,7 @@ fun AppPage(
         }
         if (app.notes != null) {
             Section("What's new", if (state == State.UPDATE || state == State.AVAILABLE) "More" else null, onNotes)
-            Text(app.notes.lines().map { it.trim().trimStart('-', '*', '•', ' ') }
-                .filter { it.length > 3 && !it.startsWith("#") && !it.startsWith("Install on", true) && !it.startsWith("Built from", true) && !Regex("^[0-9a-f]{12,}").containsMatchIn(it) }
-                .map { it.replace(Regex("\\[skip ci]", RegexOption.IGNORE_CASE), "").trim() }.take(4).joinToString("\n") { "• $it" },
+            Text(notesBlocks(app.notes).filter { it.first != 'h' }.take(4).joinToString("\n") { "• ${it.second}" },
                 style = Rovian.body.copy(color = Rovian.Ink), modifier = Modifier.padding(horizontal = 4.dp))
         }
         val access = Defender.access(p?.permissions.orEmpty())
@@ -177,7 +175,7 @@ fun DefenderCard(v: Verdict?, modifier: Modifier = Modifier) {
             Text(when {
                 v == null -> "Rovian Defender is checking"
                 v.blocked -> "Rovian Defender stopped this install"
-                v.attention -> "Checked by Rovian Defender: worth a look"
+                v.attention -> v.checks.count { !it.ok }.let { n -> if (n == 0) "Checked by Rovian Defender: passed" else "Checked by Rovian Defender: passed, $n ${if (n == 1) "thing" else "things"} to know" }
                 else -> "Checked by Rovian Defender: all clear"
             }, style = Rovian.label.copy(color = Rovian.Ink), modifier = Modifier.padding(start = 10.dp))
         }

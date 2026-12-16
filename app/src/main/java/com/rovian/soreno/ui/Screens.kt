@@ -121,6 +121,8 @@ fun Artwork(app: RovianApp, modifier: Modifier, big: Boolean = false) {
             b.logo != null && b.fill -> Image(painterResource(b.logo), app.name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
             b.logo != null -> Image(painterResource(b.logo), app.name, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 modifier = Modifier.fillMaxWidth(if (big) b.scale * 0.85f else b.scale).then(if (big) Modifier.padding(top = 90.dp) else Modifier))
+            // No brand logo on file: the app's Liquid Glass icon, never a bare letter.
+            glassIcon(app.id) != null -> GlassIcon(app, if (big) 150.dp else 64.dp, if (big) Modifier.padding(top = 110.dp) else Modifier)
             else -> Text(app.name.take(1), style = Rovian.hero.copy(color = Color.White.copy(alpha = 0.92f), fontSize = if (big) 120.sp else 40.sp, lineHeight = if (big) 120.sp else 40.sp, fontWeight = FontWeight.Light))
         }
     }
