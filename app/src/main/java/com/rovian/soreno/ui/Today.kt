@@ -67,7 +67,7 @@ fun stories(apps: List<RovianApp>, states: Map<String, State>, events: List<Cale
 
 /** Today: the store's front page, after the App Store's, in the Rovian design. */
 @Composable
-fun TodayScreen(name: String, stories: List<Story>, onOpen: (RovianApp) -> Unit, list: LazyListState = rememberLazyListState()) {
+fun TodayScreen(name: String, stories: List<Story>, list: LazyListState = rememberLazyListState(), onOpen: (RovianApp) -> Unit) {
     val today = LocalDate.now(ZoneId.systemDefault())
     LazyColumn(Modifier.fillMaxSize().background(Rovian.canvasBrush), state = list, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
