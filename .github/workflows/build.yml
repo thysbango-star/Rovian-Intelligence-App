@@ -1,7 +1,7 @@
 name: Build Rovian
 
-# Every push builds the APK (and checks the code). With the ROVIAN_KEY_PASSWORD secret and a keystore at
-# signing/rovian.jks, a push to main also publishes a signed Rovian.apk as a GitHub release, which the Rovian
+# Every push builds the APK (and checks the code). With the Rovian release key in the ROVIAN_KEYSTORE_BASE64 and
+# ROVIAN_KEY_PASSWORD secrets, a push to main also publishes a signed Rovian.apk as a GitHub release, which the Rovian
 # installer picks up. The film job records the app's screens from the real code and publishes them to the
 # `film` branch.
 on:
@@ -25,20 +25,25 @@ jobs:
       - name: Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Signing key
+        # The Rovian release key lives only in the ROVIAN_KEYSTORE_BASE64 and ROVIAN_KEY_PASSWORD secrets (every Rovian
+        # app shares it). Without them the APK gets the build's throwaway key.
         id: sign
         env:
+          ROVIAN_KEYSTORE_BASE64: ${{ secrets.ROVIAN_KEYSTORE_BASE64 }}
           ROVIAN_KEY_PASSWORD: ${{ secrets.ROVIAN_KEY_PASSWORD }}
         run: |
-          if [ -n "$ROVIAN_KEY_PASSWORD" ] && [ -f signing/rovian.jks ]; then
-            echo "ROVIAN_KEYSTORE=$GITHUB_WORKSPACE/signing/rovian.jks" >> "$GITHUB_ENV"
+          if [ -n "$ROVIAN_KEYSTORE_BASE64" ] && [ -n "$ROVIAN_KEY_PASSWORD" ]; then
+            echo "$ROVIAN_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/rovian.p12"
+            echo "ROVIAN_KEYSTORE=$RUNNER_TEMP/rovian.p12" >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No signing key yet: building to check the code; nothing is published."
+            echo "::notice::No Rovian release key in this repository's secrets yet: signed with a throwaway key."
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Build
         env:
           ROVIAN_KEY_PASSWORD: ${{ secrets.ROVIAN_KEY_PASSWORD }}
+          ROVIAN_KEY_ALIAS: rovian
         run: |
           set -o pipefail
           chmod +x gradlew
@@ -52,7 +57,7 @@ jobs:
       - name: Release
         # Every push to main publishes a release, so the app can be downloaded and the Rovian installer can offer it.
         # Without a signing key it's signed with the build's debug key, as Forma's APK is: it installs directly, but a
-        # newer build won't install over an older one until a fixed key is set (signing/*.jks + the password secret).
+        # newer build won't install over an older one until a fixed key is set (the ROVIAN_KEYSTORE_BASE64 and ROVIAN_KEY_PASSWORD secrets).
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}

@@ -24,6 +24,7 @@ android {
         if (keystorePath != null) {
             create("rovian") {
                 storeFile = file(keystorePath)
+                if (keystorePath.endsWith(".p12")) storeType = "pkcs12"
                 storePassword = System.getenv("ROVIAN_KEY_PASSWORD")
                 keyAlias = System.getenv("ROVIAN_KEY_ALIAS") ?: "rovian"
                 keyPassword = System.getenv("ROVIAN_KEY_PASSWORD")
