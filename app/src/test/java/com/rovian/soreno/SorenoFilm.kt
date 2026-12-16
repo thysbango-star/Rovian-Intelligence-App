@@ -130,12 +130,15 @@ class SorenoFilm {
             caption = "Downloading"
             for (i in 0..45) { working = com.rovian.soreno.ui.Working(progress = i / 45f); hold(1.0 / 15) }
             caption = "Rovian Defender checks it before Android sees it"; working = com.rovian.soreno.ui.Working(checking = true); hold(1.4)
+            val access = com.rovian.soreno.data.Defender.access(apps.first { it.id == "nebula" }.android?.permissions.orEmpty())
+            val heavy = access.filter { it.sensitive }
             verdict = com.rovian.soreno.data.Verdict(listOf(
                 com.rovian.soreno.data.Check("Matches what GitHub built", "The file's fingerprint is the one in the Rovian catalogue.", true, true),
                 com.rovian.soreno.data.Check("It's Nebula", "Package com.nebula.assistant.", true, true),
                 com.rovian.soreno.data.Check("Same developer as your version", "Signed with the same key as the Nebula on this phone.", true, true),
-                com.rovian.soreno.data.Check("Asks for 2 sensitive things", "Location, Contacts. Android asks you before it gets them.", false),
-            ), emptyList())
+                // The last check is Defender's own reading of Nebula's real permissions, as listed in the catalogue.
+                heavy.let { h -> com.rovian.soreno.data.Check("Asks for ${h.size} sensitive things", h.joinToString(", ") { it.label } + ". Android asks you before it gets them.", false) },
+            ), access)
             hold(2.6); working = com.rovian.soreno.ui.Working(installing = true); caption = "Then Android installs it"; hold(1.6)
             working = null; caption = "Done"; hold(1.4)
             scene = 0; caption = "Your apps, in the Hey, Catherine design"; hold(2.0)
